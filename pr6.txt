@@ -1,0 +1,35 @@
+$Base="$env:USERPROFILE\Desktop\BackupRecoveryLab"
+$Source="$Base\ImportantData"
+$Time=Get-Date -Format "yyyyMMdd_HHmmss"
+$Backup="$Base\Backup\FullBackup_$Time"
+New-Item -ItemType Directory -Force -Path "$Source\StudentRecords","$Source\Reports","$Base\Backup","$Base\Recovery","$Base\Logs" | Out-Null
+Set-Content "$Source\StudentRecords\StudentDetails.txt" "Student ID: 101`nName: student one `nCourse: MSc IT CC"
+Set-Content "$Source\Reports\ServerReport.txt" "Server Status: Running`nCPU: 45%`nRAM: 60%"
+Set-Content "$Source\ImportantInformation.txt" "Backup and Recovery Practical"
+robocopy $Source $Backup /E /Z /R:2 /W:5 /COPY:DAT "/LOG:$Base\Logs\Backup_$Time.log"
+if ($LASTEXITCODE -ge 8) { throw "Backup failed. Check log." }
+Write-Host "`n--- BACKUP VERIFICATION ---"
+Write-Host "Original Files:" (Get-ChildItem $Source -File -Recurse).Count
+Write-Host "Backup Files:" (Get-ChildItem $Backup -File -Recurse).Count
+Remove-Item "$Source\StudentRecords\StudentDetails.txt"
+Remove-Item "$Source\Reports\ServerReport.txt"
+$RecoveryLog="$Base\Logs\Recovery_$Time.log"
+robocopy $Backup "$Base\Recovery" /E /Z /R:2 /W:5 /COPY:DAT "/LOG:$RecoveryLog"
+if ($LASTEXITCODE -ge 8) { throw "Recovery failed. Check log." }
+robocopy "$Base\Recovery" $Source /E /Z /R:2 /W:5 /COPY:DAT
+Write-Host "`n--- RECOVERED FILES ---"
+Get-ChildItem $Source -Recurse
+Write-Host "`n--- SHA256 VERIFICATION ---"
+Get-ChildItem $Backup -File -Recurse | ForEach-Object {
+    $Relative=$_.FullName.Substring($Backup.Length)
+    $H1=(Get-FileHash $_.FullName -Algorithm SHA256).Hash
+    $H2=(Get-FileHash "$Source$Relative" -Algorithm SHA256).Hash
+    [PSCustomObject]@{
+        File=$_.Name
+        Status=if($H1 -eq $H2){"SUCCESS"}else{"FAILED"}
+    }
+}
+
+Write-Host "`n--- LOG FILES ---"
+Get-ChildItem "$Base\Logs"
+Write-Host "`nPR backup done"
