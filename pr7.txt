@@ -1,0 +1,237 @@
+pratcial 7 iac ana automstion 
+**
+
+$ErrorActionPreference = "Stop"
+$ProjectPath = "$HOME\Desktop\InfrastructureAutomation"
+$Time = Get-Date -Format "yyyyMMdd_HHmmss"
+$Folders = @(
+    "Data","Reports","Logs","Backup",
+    "Config","Scripts","ApplicationData","Recovery"
+)
+foreach ($Folder in $Folders) {
+    New-Item -ItemType Directory -Force -Path "$ProjectPath\$Folder" | Out-Null
+}
+$Log = "$ProjectPath\Logs\InfrastructureAutomation.log"
+"Prat Test Started: $(Get-Date)" | Out-File $Log
+# STEP 1: COLLECT DISK INFORMATION
+
+$DiskInfo = Get-CimInstance Win32_LogicalDisk -Filter "DriveType=3" |
+Select-Object DeviceID,
+@{Name="TotalGB";Expression={[math]::Round($_.Size/1GB,2)}},
+@{Name="FreeGB";Expression={[math]::Round($_.FreeSpace/1GB,2)}}
+
+$DiskInfo | Export-Csv "$ProjectPath\Data\DiskData.csv" -NoTypeInformation
+
+# STEP 2: COLLECT CPU INFORMATION
+
+$CPUInfo = Get-CimInstance Win32_Processor |
+Select-Object Name,NumberOfCores,NumberOfLogicalProcessors,LoadPercentage
+
+$CPUInfo | Export-Csv "$ProjectPath\Data\CPUData.csv" -NoTypeInformation
+
+# STEP 3: COLLECT RAM INFORMATION
+
+$OSInfo = Get-CimInstance Win32_OperatingSystem
+$RAMInfo = [PSCustomObject]@{
+    TotalRAM_GB = [math]::Round($OSInfo.TotalVisibleMemorySize / 1MB,2)
+    FreeRAM_GB = [math]::Round($OSInfo.FreePhysicalMemory / 1MB,2)
+    UsedRAM_GB = [math]::Round(($OSInfo.TotalVisibleMemorySize - $OSInfo.FreePhysicalMemory) / 1MB,2)
+}
+$RAMInfo | Export-Csv "$ProjectPath\Data\RAMData.csv" -NoTypeInformation
+
+# STEP 4: COLLECT NETWORK INFORMATION
+
+$NetworkInfo = Get-NetIPConfiguration | ForEach-Object {
+    [PSCustomObject]@{
+        Interface = $_.InterfaceAlias
+        IPv4Address = ($_.IPv4Address.IPAddress -join ", ")
+        Gateway = ($_.IPv4DefaultGateway.NextHop -join ", ")
+        DNSServer = ($_.DNSServer.ServerAddresses -join ", ")
+    }
+}
+$NetworkInfo | Export-Csv "$ProjectPath\Data\NetworkData.csv" -NoTypeInformation
+
+# STEP 5: COLLECT WINDOWS SERVICES
+
+$ServiceInfo = Get-CimInstance Win32_Service |
+Select-Object Name,DisplayName,State,StartMode
+
+$ServiceInfo | Export-Csv "$ProjectPath\Data\ServiceData.csv" -NoTypeInformation
+
+# STEP 6: CREATE CONSOLIDATED JSON
+
+$InfrastructureData = [PSCustomObject]@{
+    ComputerName = $env:COMPUTERNAME
+    CollectionTime = Get-Date
+    CPU = $CPUInfo
+    RAM = $RAMInfo
+    Disk = $DiskInfo
+    Network = $NetworkInfo
+    Services = $ServiceInfo
+}
+
+$InfrastructureData | ConvertTo-Json -Depth 6 |
+Set-Content "$ProjectPath\Data\InfrastructureData.json" -Encoding UTF8
+
+# STEP 7: SERVICE MONITORING REPORT
+
+$RunningCount = @($ServiceInfo | Where-Object State -eq "Running").Count
+$StoppedCount = @($ServiceInfo | Where-Object State -eq "Stopped").Count
+$DisabledCount = @($ServiceInfo | Where-Object StartMode -eq "Disabled").Count
+
+$ServiceSummary = [PSCustomObject]@{
+    ComputerName = $env:COMPUTERNAME
+    TotalServices = $ServiceInfo.Count
+    RunningServices = $RunningCount
+    StoppedServices = $StoppedCount
+    DisabledServices = $DisabledCount
+    CollectionTime = Get-Date
+}
+
+$ServiceSummary | Export-Csv "$ProjectPath\Reports\ServiceSummary_$Time.csv" -NoTypeInformation
+
+$ServiceInfo | Export-Csv "$ProjectPath\Reports\Services_$Time.csv" -NoTypeInformation
+
+# STEP 8: CREATE SERVICE POLICY
+
+$Policy = @(
+    [PSCustomObject]@{ServiceName="AudioEndpointBuilder";ExpectedStartMode="Auto"}
+    [PSCustomObject]@{ServiceName="Audiosrv";ExpectedStartMode="Auto"}
+    [PSCustomObject]@{ServiceName="BITS";ExpectedStartMode="Manual"}
+    [PSCustomObject]@{ServiceName="Spooler";ExpectedStartMode="Auto"}
+    [PSCustomObject]@{ServiceName="wuauserv";ExpectedStartMode="Manual"}
+)
+
+$Policy | Export-Csv "$ProjectPath\Config\ServicePolicy.csv" -NoTypeInformation
+
+# STEP 9: AUDIT SERVICE CONFIGURATION
+
+$AuditResults = foreach ($Item in $Policy) {
+
+    $Actual = $ServiceInfo | Where-Object Name -eq $Item.ServiceName
+
+    if ($null -eq $Actual) {
+        $Status = "NOT FOUND"
+        $ActualMode = "N/A"
+        $CurrentState = "N/A"
+    }
+    elseif ($Actual.StartMode -eq $Item.ExpectedStartMode) {
+        $Status = "MATCH"
+        $ActualMode = $Actual.StartMode
+        $CurrentState = $Actual.State
+    }
+    else {
+        $Status = "MISMATCH"
+        $ActualMode = $Actual.StartMode
+        $CurrentState = $Actual.State
+    }
+
+    [PSCustomObject]@{
+        ServiceName = $Item.ServiceName
+        ExpectedMode = $Item.ExpectedStartMode
+        ActualMode = $ActualMode
+        CurrentState = $CurrentState
+        AuditStatus = $Status
+    }
+}
+
+$AuditResults | Export-Csv "$ProjectPath\Reports\ConfigurationAudit_$Time.csv" -NoTypeInformation
+
+# STEP 10: CREATE SAMPLE APPLICATION FILES
+
+$EmployeeData = @"
+EmployeeID,Name,Department
+101,Admin,IT
+102,Alex,HR
+103,Rohan,Finance
+"@
+
+$EmployeeData | Set-Content "$ProjectPath\ApplicationData\Employees.csv"
+
+@"
+Application Configuration
+Version=1.0
+Environment=Production
+BackupEnabled=True
+"@ | Set-Content "$ProjectPath\ApplicationData\ApplicationConfig.txt"
+"System Log: Application running successfully" |
+Set-Content "$ProjectPath\ApplicationData\SystemLog.txt"
+
+# STEP 11: BACKUP USING ROBOCOPY
+
+$AppDataPath = "$ProjectPath\ApplicationData"
+$BackupDestination = "$ProjectPath\Backup\ApplicationData_$Time"
+
+robocopy.exe $AppDataPath $BackupDestination /E /R:2 /W:2 /COPY:DAT /DCOPY:DAT
+
+$BackupExitCode = $LASTEXITCODE
+
+if ($BackupExitCode -ge 8) {
+    throw "Backup failed. Check Robocopy output."
+}
+
+# STEP 12: RECOVER BACKED-UP FILES
+$RecoveryPath = "$ProjectPath\Recovery\Restore_$Time"
+robocopy.exe $BackupDestination $RecoveryPath /E /R:2 /W:2 /COPY:DAT /DCOPY:DAT
+$RecoveryExitCode = $LASTEXITCODE
+if ($RecoveryExitCode -ge 8) {
+    throw "Recovery failed. Check Robocopy output."
+}
+
+# STEP 13: VERIFY FILES USING SHA-256
+
+$Verification = foreach ($File in Get-ChildItem $BackupDestination -File -Recurse) {
+
+    $Relative = $File.FullName.Substring($BackupDestination.Length)
+    $RestoredFile = "$RecoveryPath$Relative"
+
+    if (Test-Path $RestoredFile) {
+        $Hash1 = (Get-FileHash $File.FullName -Algorithm SHA256).Hash
+        $Hash2 = (Get-FileHash $RestoredFile -Algorithm SHA256).Hash
+        $Status = if ($Hash1 -eq $Hash2) {"VERIFIED"} else {"HASH MISMATCH"}
+    }
+    else {
+        $Status = "FILE MISSING"
+    }
+    [PSCustomObject]@{
+        File = $File.Name
+        Status = $Status
+    }
+}
+
+$Verification | Export-Csv "$ProjectPath\Reports\BackupVerification_$Time.csv" -NoTypeInformation
+# STEP 14: GENERATE EXECUTION LOG
+
+"System information collected." | Add-Content $Log
+"Service monitoring completed." | Add-Content $Log
+"Service policy audit completed." | Add-Content $Log
+"Backup completed. Exit Code: $BackupExitCode" | Add-Content $Log
+"Recovery completed. Exit Code: $RecoveryExitCode" | Add-Content $Log
+"SHA256 verification completed." | Add-Content $Log
+"Practical 7 Completed: $(Get-Date)" | Add-Content $Log
+
+# FINAL OUTPUT
+
+Write-Host "`n Test Done  COMPLETED " -ForegroundColor Green
+
+Write-Host "`nCPU INFORMATION"
+$CPUInfo | Format-Table -AutoSize
+
+Write-Host "`nRAM INFORMATION"
+$RAMInfo | Format-List
+
+Write-Host "`nDISK INFORMATION"
+$DiskInfo | Format-Table -AutoSize
+
+Write-Host "`nSERVICE SUMMARY"
+$ServiceSummary | Format-List
+
+Write-Host "`nSERVICE AUDIT"
+$AuditResults | Format-Table -AutoSize
+
+Write-Host "`nFILE VERIFICATION"
+$Verification | Format-Table -AutoSize
+
+Write-Host "`nPROJECT LOCATION: $ProjectPath" -ForegroundColor Cyan
+Get-ChildItem $ProjectPath
+
