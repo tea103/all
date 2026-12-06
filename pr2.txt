@@ -1,0 +1,30 @@
+# PRACTICAL 2: Creating and Managing Docker Containers
+
+**Requirements:**
+- Windows 10/11
+- Docker Desktop
+- CMD or PowerShell
+- Internet connection
+
+**Part A: Hello-World Container**
+docker --version
+docker pull hello-world
+docker run --name mycontainer hello-world
+docker ps
+docker ps -a
+docker start mycontainer
+docker start -a mycontainer
+docker stop mycontainer
+docker rm mycontainer
+docker images
+docker rmi hello-world
+  
+**Part B: Nginx Container**
+1. Run Nginx using `docker run -d --name web -p 8080:80 nginx`.
+2. Check the running container using `docker ps`.
+3. Open http://localhost:8080 in a browser.
+4. View logs using `docker logs web`.
+5. Open the container shell using `docker exec -it web bash`.
+6. Stop and restart the container.
+7. Remove the container and Nginx image.
+
