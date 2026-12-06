@@ -1,0 +1,41 @@
+PR 8: FIREWALL AND SECURITY POLICY CONFIGURATION
+REQUIREMENTS:
+1. Windows 10/11
+2. Administrator account
+3. Windows Defender Firewall
+PROCEDURE:
+Step 1: Press Windows + R, type wf.msc and press Enter.
+Step 2: Open Windows Security → Firewall & network protection. Ensure Firewall is ON.
+Step 3: Create Inbound Rule:
+- Open Inbound Rules → New Rule.
+- Select Port → TCP.
+- Enter port 23.
+- Select Block the connection.
+- Select applicable profiles.
+- Name: Block_Telnet_Inbound.
+- click Finish.
+Step 4: Create Outbound Rule:
+- Open Outbound Rules → New Rule.
+- Select Port → TCP.
+- Enter remote port 23.
+- Select Block the connection.
+- Select applicable profiles.
+- Name: Block_Telnet_Outbound.
+- Click Finish.
+Step 5: Configure Security Policy:
+- Open Firewall Properties.
+- Set Firewall State: On.
+- Inbound Connections: Block.
+- Outbound Connections: Allow.
+- Click Apply and OK.
+Step 6: Open Windows Security → Firewall & network protection → Allow an app through firewall.
+Review and allow only trusted applications.
+Step 7: Verify the firewall configuration using PowerShell commands.
+Check Firewall Status:
+Get-NetFirewallProfile | Format-Table Name, Enabled, DefaultInboundAction, DefaultOutboundAction
+
+Display Inbound Rule:
+Get-NetFirewallRule -DisplayName "Block_Telnet_Inbound" | Format-Table DisplayName, Enabled, Direction, Action
+
+Display Outbound Rule:
+Get-NetFirewallRule -DisplayName "Block_Telnet_Outbound" | Format-Table DisplayName, Enabled, Direction, Action
