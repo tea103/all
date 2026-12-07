@@ -1,0 +1,106 @@
+# PRACTICAL NO. 4
+# IMPLEMENTATION OF INFRASTRUCTURE AS CODE (IaC) USING AWS CLOUDFORMATION
+
+## PREREQUISITES
+1. Active AWS account.
+2. AWS Management Console access.
+3. Selected AWS region (e.g. Mumbai – `ap-south-1`).
+4. Existing EC2 key pair.
+5. VS Code or Notepad.
+## PART A: CREATING RESOURCES USING CLOUDFORMATION
+**Step 1:** Open AWS Console and search for CloudFormation.
+**Step 2:** Create a file named `ec2-template.yaml` and paste the following code.
+### CloudFormation Template
+
+```yaml
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Simple IaC template - EC2 instance with a Security Group
+
+Parameters:
+  KeyPairName:
+    Type: AWS::EC2::KeyPair::KeyName
+    Description: Name of an existing EC2 KeyPair
+
+Resources:
+  LabSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Allow SSH and HTTP
+      SecurityGroupIngress:
+        # SSH access - update your IP if it changes
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: 103.117.185.25/32  
+
+        # HTTP access
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+
+  LabInstance:
+    Type: AWS::EC2::Instance
+    Properties:
+      InstanceType: t3.micro
+      KeyName: !Ref KeyPairName
+      # Replace with a valid AMI ID for your region
+      ImageId: ami-0447ae07d2969fb2e
+      SecurityGroupIds:
+        - !GetAtt LabSecurityGroup.GroupId
+      Tags:
+        - Key: Name
+          Value: IaC-Lab-Instance
+
+Outputs:
+  InstancePublicIP:
+    Description: Public IP address of the instance
+    Value: !GetAtt LabInstance.PublicIp
+
+    
+```
+**Step 3:** In CloudFormation, click Create stack → With new resources.
+**Step 4:** Upload `ec2-template.yaml` and click Next
+**Step 5:** Enter stack name `MyFirstIaCStack` and your existing EC2 key pair name.
+**Step 6:** Keep default settings, click Next and Submit.
+*Step 7:** Wait for `CREATE_COMPLETE`. Check the Resources tab for the EC2 instance and security group.
+**Step 8:** Modify the instance type in the YAML file, upload it through Update stack and verify `UPDATE_COMPLETE`.
+
+## PART B: GENERATING TEMPLATE USING IaC GENERATOR
+**Step 1:** Create an S3 bucket and a security group manually.
+**Step 2:** Open CloudFormation → IaC Generator.
+**Step 3:** Click Start a scan and wait until the status is Complete.
+**Step 4:** Click Create template and enter a template name.
+**Step 5:** Select the scanned resources and click Create template.
+**Step 6:** View the generated YAML or JSON template and download it.
+**Step 7:** Optionally select Import to stack to manage existing resources through CloudFormation.
+
+## PART C: CLEANUP
+1. Open CloudFormation and select `MyFirstIaCStack`.
+2. Click Delete and confirm.
+3. Verify that the EC2 instance is terminated.
+4. Delete separately created S3 buckets and other resources.
+5. Check for remaining billable resources.
+## CMD – AWS CLI
+```bash
+# Check AWS CLI
+aws --version
+# Verify AWS account
+aws sts get-caller-identity
+# Validate template
+aws cloudformation validate-template --template-body file://ec2-template.yaml
+# Create stack
+aws cloudformation create-stack --stack-name MyFirstIaCStack --template-body file://ec2-template.yaml --parameters ParameterKey=KeyPairName,ParameterValue=MyLabKey
+# Check stack
+aws cloudformation describe-stacks --stack-name MyFirstIaCStack
+# View resources
+aws cloudformation describe-stack-resources --stack-name MyFirstIaCStack
+# Update stack
+aws cloudformation update-stack --stack-name MyFirstIaCStack --template-body file://ec2-template.yaml --parameters ParameterKey=KeyPairName,ParameterValue=MyLabKey
+# Delete stack
+aws cloudformation delete-stack --stack-name MyFirstIaCStack
+# Start resource scan
+aws cloudformation start-resource-scan
+```
+*Replace `MyLabKey` with your actual key pair name.*
+**Note:** Verify that the AMI ID is available in your selected AWS region and update the SSH IP if your public IP changes.
