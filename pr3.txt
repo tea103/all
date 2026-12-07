@@ -1,0 +1,137 @@
+
+CREATION AND MANAGEMENT OF VIRTUAL MACHINES AND CLOUD STORAGE SERVICES
+AIM
+To create and manage a virtual machine using Amazon EC2 and to create and manage cloud storage using Amazon S3.
+PREREQUISITES
+1. An active AWS account.
+2. AWS Management Console access.
+3. A selected AWS region, for example Asia Pacific (Mumbai) - ap-south-1.
+4. A browser and EC2 Instance Connect.
+5. A key pair for secure access to the EC2 instance.
+
+PART A: LAUNCHING AND MANAGING AN EC2 VIRTUAL MACHINE
+Step 1: Sign in to the AWS Management Console.
+- Open https://console.aws.amazon.com/
+- Sign in and select the required AWS region.
+Step 2: Open Amazon EC2.
+- Search for EC2 in the AWS Console.
+- Open EC2, select Instances and click Launch instances.
+Step 3: Configure the instance.
+- Instance name: MyFirstVM.
+- Under Application and OS Images (AMI), select Amazon Linux 2023.
+- Select an eligible instance type, such as t2.micro or t3.micro, after checking current pricing and account eligibility.
+Step 4: Create or select a key pair.
+- If needed, click Create new key pair.
+- Key pair name: MyLabKey.
+- Key pair type: RSA.
+- Private key file format: .pem.
+- Download and store the key safely. Never share the private key.
+Step 5: Configure network settings.
+- Allow SSH traffic from My IP.
+- Allow HTTP traffic from the internet for testing the web server.
+- Do not expose SSH access to all IP addresses.
+Step 6: Configure storage and launch.
+- Keep the default 8 GiB gp3 storage.
+- Review the configuration and estimated charges.
+- Click Launch instance.
+Step 7: Check the instance.
+- Open EC2 > Instances.
+- Wait until the instance state is Running.
+- Wait until the status checks show 2/2 checks passed.
+Step 8: Connect to the instance.
+- Select MyFirstVM and click Connect.
+- Select EC2 Instance Connect.
+- Keep the default user name and click Connect.
+Step 9: Execute basic Linux commands in the EC2 terminal.
+
+uname -a
+df -h
+whoami
+
+These commands display system information, disk usage and the current user.
+
+Step 10: Update Amazon Linux.
+
+sudo yum update -y
+
+Step 11: Install Apache.
+
+sudo yum install -y httpd
+
+Step 12: Start and enable Apache.
+
+sudo systemctl start httpd
+sudo systemctl enable httpd
+
+Step 13: Verify Apache status.
+
+sudo systemctl status httpd
+
+The service should show Active: active (running). Press q to exit the status screen.
+Step 14: Test the web server.
+- Return to EC2 > Instances.
+- Select MyFirstVM and copy its Public IPv4 address.
+- Open a browser and enter:
+http://YOUR-PUBLIC-IP
+
+The Apache test page should appear. If it does not open, check that the security group's inbound rules allow HTTP on TCP port 80.
+
+PART B: CEATING AND MANAGING CLOUD STORAGE WITH AMAZON S3
+Step 1: Open Amazon S3.
+- Search for S3 in the AWS Management Console.
+- Open Amazon S3 and click Create bucket.
+Step 2: Configure the bucket.
+- Enter a globally unique bucket name, for example mycloudlab-yourname-2026.
+- Select the same AWS region used for the EC2 practical.
+- Keep Object Ownership set to ACLs disabled.
+- Keep Block all public access enabled.
+- Enable Bucket Versioning if the option is available during creation.
+- Click Create bucket.
+
+Replace yourname with a unique value. S3 bucket names must be globally unique.
+Step 3: Upload a sample file.
+- Open the created bucket.
+- Click Upload, then Add files.
+- Select a sample file from the computer.
+- Click Upload.
+Step 4: View object details.
+- Open the uploaded object.
+- Note the object name, size and storage class.
+- View the Object URL. It will not be publicly accessible while public access is blocked unless suitable permissions are configured.
+Step 5: Enable and test bucket versioning.
+- Open the bucket's Properties tab.
+- Find Bucket Versioning and enable it if it was not enabled during creation.
+- Upload a new version of the same file using the same file name.
+- Open the Objects view and select Show versions.
+- Observe the different versions of the object.
+Step 6: Download the file.
+- Select the uploaded object and click Download.
+- Open the downloaded file to verify it.
+
+PART C: CLEANUP OF AWS RESOURCES
+1. After completing the practical, open EC2 > Instances.
+2. Select MyFirstVM.
+3. Choose Instance state > Terminate instance and confirm.
+4. Open Amazon S3 and empty the bucket before deleting it.
+5. If versioning is enabled, delete all object versions and delete markers.
+6. Delete the empty bucket.
+7. Check for remaining billable resources, such as EBS volumes, snapshots or public IPv4 addresses.
+
+CMD
+
+#  Update system
+sudo yum update -y
+# Install Apache
+sudo yum install -y httpd
+# Start Apache
+sudo systemctl start httpd
+#  Enable Apache at startup
+sudo systemctl enable httpd
+# Check Apache status
+sudo systemctl status httpd
+# Check Apache service
+sudo systemctl is-active httpd
+# Test web server locally
+curl http://localhost
+
+
