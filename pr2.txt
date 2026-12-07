@@ -1,4 +1,4 @@
-# PRACTICAL NO. 2
+
 **Title:** Cloud Readiness Assessment and Enterprise Cloud Planning Exercise
 **Aim:**
 To perform a cloud readiness assessment for a hypothetical enterprise and prepare an enterprise cloud adoption plan.
