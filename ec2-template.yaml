@@ -1,0 +1,52 @@
+#pratical 4
+AWSTemplateFormatVersion: '2010-09-09'
+
+Description: Simple IaC template - EC2 instance with a Security Group
+
+Parameters:
+  KeyPairName:
+    Type: AWS::EC2::KeyPair::KeyName
+    Description: Name of an existing EC2 KeyPair
+
+Resources:
+
+  LabSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Allow SSH and HTTP access
+      SecurityGroupIngress:
+
+        # SSH Access - CHANGE YOUR PUBLIC IP HERE
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: 103.117.185.25/32   #CHANGE THIS TO YOUR PUBLIC IP
+
+        # HTTP Access
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+
+  LabInstance:
+    Type: AWS::EC2::Instance
+    Properties:
+      InstanceType: t3.micro
+
+      # Use your existing EC2 Key Pair
+      KeyName: !Ref KeyPairName
+
+      # AMI ID - CHANGE HERE if using another region/AMI
+      ImageId: ami-0447ae07d2969fb2e   #CHANGE THIS TO YOUR REGION'S AMI ID
+
+      SecurityGroupIds:
+        - !GetAtt LabSecurityGroup.GroupId
+
+      Tags:
+        - Key: Name
+          Value: IaC-Lab-Instance
+
+Outputs:
+  InstancePublicIP:
+    Description: Public IP address of the EC2 instance
+    Value: !GetAtt LabInstance.PublicIp
