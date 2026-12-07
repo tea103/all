@@ -1,0 +1,74 @@
+# PRA 5
+## AIM
+To configure and monitor AWS cloud resources using Amazon CloudWatch metrics, dashboards and alarms.
+## PREREQUISITES
+1. Active AWS account.
+2. Running EC2 instance from Practical 3 or 4.
+3. EC2 Instance ID.
+4. Valid email address for alarm notifications.
+5. AWS Console access.
+## PART A: MONITORING EC2 USING CLOUDWATCH
+
+**Step 1:** Open AWS Console and search for CloudWatch.
+**Step 2:** Go to Metrics → All metrics → EC2 → Per-Instance Metrics.
+**Step 3:** Select your EC2 instance and choose CPUUtilization. Observe the graph for 1 hour or 3 hours.
+**Step 4:** Go to Dashboards → Create dashboard.
+**Step 5:** Enter dashboard name `MyCloudLabDashboard`.
+**Step 6:** Add a line graph with CPUUtilization and NetworkIn metrics. Save the dashboard.
+
+## PART B: CREATING CLOUDWATCH ALARM
+**Step 1:** Open CloudWatch → Alarms → Create alarm.
+**Step 2:** Select the CPUUtilization metric of your EC2 instance.
+**Step 3:** Configure the condition:
+- Threshold type: Static
+- Condition: Greater than 70
+- Datapoints: 1 out of 1
+**Step 4:** Create a new SNS topic and enter your email address.
+**Step 5:** Confirm the subscription using the email sent by AWS.
+**Step 6:** Name the alarm `HighCPUAlarm` and create it.
+
+## PART C: TESTING THE ALARM
+**Step 1:** Connect to your running EC2 instance.
+**Step 2:** Execute the following command to generate CPU load:
+```bash
+yes > /dev/null &
+**Step 3:** Wait a few minutes and observe the alarm status in CloudWatch.
+**Step 4:** Stop the CPU load:
+```bash
+kill %1
+`
+**Step 5:** Observe the alarm return to OK and check the notification email.
+
+## CMD – AWS CLI
+
+# 1. Check AWS CLI
+aws --version
+# 2. Check AWS account
+aws sts get-caller-identity
+# 3. Get CPU utilization for the last hour
+$end = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+$start = (Get-Date).ToUniversalTime().AddHours(-1).ToString("yyyy-MM-ddTHH:mm:ssZ")
+aws cloudwatch get-metric-statistics --namespace AWS/EC2 --metric-name CPUUtilization --dimensions Name=InstanceId,Value=YOUR_INSTANCE_ID --start-time $start --end-time $end --period 300 --statistics Average
+# 4. Create SNS topic
+aws sns create-topic --name lab-alerts
+# 5. Subscribe your email
+aws sns subscribe --topic-arn YOUR_TOPIC_ARN --protocol email --notification-endpoint YOUR_EMAIL
+# 6. Confirm the subscription using the AWS email
+# 7. Create CPU alarm with email notification
+aws cloudwatch put-metric-alarm --alarm-name HighCPUAlarm --namespace AWS/EC2 --metric-name CPUUtilization --statistic Average --period 300 --evaluation-periods 1 --threshold 70 --comparison-operator GreaterThanThreshold --dimensions Name=InstanceId,Value=YOUR_INSTANCE_ID --alarm-actions YOUR_TOPIC_ARN
+# 8. View alarm
+aws cloudwatch describe-alarms --alarm-names HighCPUAlarm
+# 9. Delete alarm
+aws cloudwatch delete-alarms --alarm-names HighCPUAlarm
+# 10. Delete dashboard
+aws cloudwatch delete-dashboards --dashboard-names MyCloudLabDashboard
+# 11. Delete SNS topic (after replacing ARN)
+aws sns delete-topic --topic-arn YOUR_TOPIC_ARN
+
+
+## CLEANUP
+1. Stop any running CPU load using `kill %1`.
+2. Delete the CloudWatch alarm.
+3. Delete the dashboard.
+4. Delete the SNS topic if created.
+5. Stop the EC2 instance if it is no longer required.
