@@ -1,0 +1,46 @@
+Title: Study and Comparison of Major Cloud Service Providers and Cloud Service Models
+
+Aim: To study and compare the major public cloud service providers (AWS, Microsoft Azure and Google Cloud Platform) and the three fundamental cloud service models (IaaS, PaaS and SaaS).
+Procedure
+Step 1: Visit Cloud Provider Websites
+Open the official websites of AWS, Microsoft Azure and Google Cloud Platform. Explore their services, features and cloud computing solutions.
+
+Step 2: Explore Free Tier Services
+Visit the free-tier sections of all three providers. Study the free services, usage limits, trial credits and available resources for beginners.
+Step 3: Explore Main Cloud Services
+
+Open the cloud consoles and explore the following service categories:
+- Compute – Provides virtual machines and processing power.
+- Storage – Stores files, documents and application data.
+- Database – Manages structured and unstructured data.
+- Networking – Connects cloud resources securely.
+- AI/ML – Provides artificial intelligence and machine learning services.
+- Security – Manages user access, permissions and data protection.
+Step 4: Study Cloud Service Models
+
+Study the three fundamental cloud service models:
+- IaaS (Infrastructure as a Service): Provides virtual machines, storage and networking. Example: AWS EC2.
+- PaaS (Platform as a Service): Provides a platform to develop, test and deploy applications. Example: AWS Elastic Beanstalk.
+- SaaS (Software as a Service): Provides ready-to-use software through the internet. Example: Gmail.
+Step 5: Compare Cloud Service Models
+
+Identify and compare IaaS, PaaS and SaaS based on infrastructure management, customer responsibility and usage.
+Model	AWS	Azure	GCP
+IaaS	EC2	Virtual Machines	Compute Engine
+PaaS	Elastic Beanstalk	App Service	App Engine
+SaaS	Amazon WorkMail	Microsoft 365	Google Workspace
+
+Step 6: Compare Major Cloud Providers
+Compare AWS, Azure and GCP based on their computing, storage, database, serverless and container services.
+Service	AWS	Azure	GCP
+Compute	EC2	Virtual Machines	Compute Engine
+Storage	S3	Blob Storage	Cloud Storage
+Database	RDS	Azure SQL	Cloud SQL
+Serverless	Lambda	Functions	Cloud Functions
+Containers	ECS/EKS	AKS	GKE
+Step 7: Compare Pricing
+Visit the official pricing calculators of AWS, Azure and Google Cloud. Select a small virtual machine and estimate its cost for 730 hours (one month). Compare the estimated costs.
+Step 8: Record Observations
+Record the differences between the providers based on their services, pricing, free-tier offerings, features and major strengths.
+Conclusion
+Thus, the major public cloud service providers (AWS, Microsoft Azure and Google Cloud) were studied and compared. The three cloud service models (IaaS, PaaS and SaaS), their features, responsibilities and applications were also understood.
