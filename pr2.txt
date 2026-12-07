@@ -1,0 +1,73 @@
+# PRACTICAL NO. 2
+**Title:** Cloud Readiness Assessment and Enterprise Cloud Planning Exercise
+**Aim:**
+To perform a cloud readiness assessment for a hypothetical enterprise and prepare an enterprise cloud adoption plan.
+## PROCEDURE
+**Step 1: Define Business Requirements**
+Consider a hypothetical company named XYZ Retail Pvt. Ltd. that wants to migrate its existing IT infrastructure to the cloud. Identify objectives such as reducing infrastructure costs, improving scalability, increasing availability and providing disaster recovery.
+**Step 2: Prepare IT Asset Inventory**
+Identify and list the existing IT resources used by the company, such as:
+- Billing application
+- MySQL database
+- Invoice file server
+- Company website
+- Legacy payroll system
+
+**Step 3: Perform Cloud Readiness Assessment**
+Evaluate the company's readiness across five important dimensions:
+1. Business readiness – Management support and clear business objectives.
+2. Technical readiness – Application compatibility and network infrastructure.
+3. Operational readiness – Staff skills and support availability.
+4. Security and compliance – Data protection and regulatory requirements.
+5. Financial readiness – Budget, migration costs and ROI analysis.
+
+**Step 4: Assign Readiness Scores**
+Assign a score from 1 to 5 for each dimension.
+- 1 – Not ready
+- 2 – Less ready
+- 3 – Moderately ready
+- 4 – Mostly ready
+- 5 – Fully ready
+Record the scores in a readiness assessment table.
+
+**Step 5: Study the 6 R's of Cloud Migration**
+Classify the company's applications using the following six migration strategies:
+
+- Rehost – Move applications without major changes.
+- Replatform – Make minor cloud optimizations.
+- Repurchase – Replace existing software with SaaS.
+- Refactor / Re-architect – Redesign applications for cloud-native environments.
+- Retain – Keep applications on existing infrastructure.
+- Retire – Remove applications that are no longer required.
+
+**Step 6: Classify Existing Workloads**
+Select a suitable migration strategy for each workload.
+| Workload | Recommended Strategy |
+|---|---|
+| Billing application | Replatform |
+| MySQL database | Replatform to Amazon RDS |
+| Invoice file server | Move to Amazon S3 |
+| Company website | Refactor as a static website |
+| Legacy payroll tool | Retire |
+
+**Ste 7: Prepare Cloud Adoption Roadmap**
+Divide the migration process into four phases:
+1. Assess – Analyze existing infrastructure and requirements.
+2. Plan and Pilot – Select cloud services and test migration.
+3. Migrate – Move applications, databases and files to AWS.
+4. Optimize and Govern – Monitor performance, security and costs.
+
+**Step 8: Identify Risks and Mitigation**
+
+Identify possible migration risks and their solutions.
+| Risk | Mitigation |
+|---|---|
+| Data security | Apply encryption and IAM policies |
+| Downtime | Plan migration during low-traffic periods |
+| Skill gaps | Provide cloud training |
+| Budget overrun | Monitor costs using AWS Budgets |
+
+**Step 9: Prepare Cloud Adoption Plan**
+Compile the readiness assessment, workload classification, migration strategies, risks and phased roadmap into a cloud adoption plan for XYZ Retail Pvt. Ltd.
+## CONCLUSION
+Thus, a cloud readiness assessment was performed for a hypothetical enterprise. Existing workloads were classified using the 6 R framework, and a phased cloud adoption roadmap was prepared to support successful cloud migration.
