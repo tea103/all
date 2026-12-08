@@ -1,0 +1,126 @@
+# Cloud Strategy Practical 6 - IAM Steps
+
+IAM is global, so no region needs to be selected. Sign in as an administrator IAM user (recommended); avoid using the root user for routine tasks.
+
+Before you start: you need the S3 bucket from Practical 3 (for example mycloudlab-yourname-2026) and a running EC2 instance.
+
+## 6.1 Create a group and a user
+
+Step 1: Create the group
+
+1. Go to IAM > User groups > Create group.
+2. Group name: S3ReadOnlyGroup.
+3. Attach the AWS managed policy AmazonS3ReadOnlyAccess.
+4. Click Create group.
+
+Step 2: Create the user
+
+1. Go to IAM > Users > Create user.
+2. User name: labuser1.
+3. Select Provide user access to the AWS Management Console. If prompted, choose to create an IAM user.
+4. Choose an auto-generated password and require a password change at next sign-in. Ensure the account password policy allows users to change their own passwords, or temporarily grant iam:ChangePassword (on the user’s own ARN) and iam:GetAccountPasswordPolicy (on *). Remove any temporary permissions after the password is changed.
+5. Click Next, and add labuser1 to S3ReadOnlyGroup.
+6. Click Next, then Create user.
+7. Note the console sign-in URL and the password shown on the last page.
+
+Step 3: Test the user
+
+1. Open a private (incognito) browser window and sign in as labuser1 using the sign-in URL.
+2. Go to S3. Confirm you can view the buckets and open objects.
+3. Try to upload or delete an object. It should fail with access denied.
+4. Take a screenshot of the access denied message.
+
+## 6.2 Create a custom policy (one bucket only)
+
+Step 1: Create the policy
+
+1. Go to IAM > Policies > Create policy.
+2. Open the JSON tab and paste the policy below. Replace mycloudlab-yourname-2026 with your own bucket name.
+
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": "s3:ListBucket",
+            "Resource": "arn:aws:s3:::mycloudlab-yourname-2026"
+        },
+        {
+            "Effect": "Allow",
+            "Action": "s3:GetObject",
+            "Resource": "arn:aws:s3:::mycloudlab-yourname-2026/*"
+        }
+    ]
+}
+
+3. Click Next. Policy name: SingleBucketReadPolicy. Click Create policy.
+
+Step 2: Attach it to the user
+
+1. Go to IAM > Users > labuser1 > Permissions > Add permissions > Attach policies directly.
+2. Select SingleBucketReadPolicy and add it.
+
+Step 3: Limit access to this one policy
+
+labuser1 is still in S3ReadOnlyGroup, which gives read access to all buckets. To see the single-bucket limit:
+
+1. Go to IAM > User groups > S3ReadOnlyGroup > Users, and remove labuser1 from the group (add the user back later if needed).
+2. Do the next step with labuser1 having only SingleBucketReadPolicy for S3 access.
+
+Step 4: Test
+
+1. Sign in again as labuser1 in the private window.
+2. Open your bucket directly using its URL (for example, https://s3.console.aws.amazon.com/s3/buckets/mycloudlab-yourname-2026). The policy permits listing objects in this bucket and reading them. Some console navigation may still fail because s3:GetBucketLocation and s3:ListAllMyBuckets are not granted. Do not broaden the policy merely to remove these console errors.
+3. The S3 bucket list page may show access denied. This is expected, because this policy does not allow listing all buckets.
+4. Access to other private buckets should be denied, assuming no other policies grant access. Uploading to your bucket should also be denied.
+
+## 6.3 Create an IAM role for EC2
+
+Step 1: Create the role
+
+1. Go to IAM > Roles > Create role.
+2. Trusted entity type: AWS service. Use case: EC2. Click Next.
+3. Attach AmazonS3ReadOnlyAccess. Click Next.
+4. Role name: EC2-S3ReadOnly-Role. Click Create role.
+
+Step 2: Attach the role to the instance
+
+1. Go to EC2 > Instances > select your instance > Actions > Security > Modify IAM role.
+2. Select EC2-S3ReadOnly-Role and click Update IAM role.
+
+An instance can have only one IAM role. If the instance already uses cloud-lab-ec2-role (needed for the CloudWatch agent in Practical 8), this step replaces it. Either switch the role back after this test, or attach AmazonS3ReadOnlyAccess to cloud-lab-ec2-role and test with that role instead.
+
+Step 3: Test
+
+1. Connect to the instance (EC2 Instance Connect or SSH).
+2. Run: aws s3 ls
+3. Run: aws sts get-caller-identity
+4. Verify that the ARN identifies the assumed EC2 role (EC2-S3ReadOnly-Role, or cloud-lab-ec2-role if using the alternative). The bucket list should appear using role credentials, without configuring access keys.
+5. Take a screenshot of the output.
+6. If you switched roles, restore cloud-lab-ec2-role after the test to resume Practical 8 log delivery. If you added AmazonS3ReadOnlyAccess to the existing role instead, detach that additional policy after testing.
+
+## 6.4 Enable MFA for labuser1
+
+1. Go to IAM > Users > labuser1 > Security credentials > Assign MFA device.
+2. Device name: any name (for example labuser1-mfa). Choose Authenticator app. Click Next.
+3. Scan the QR code with an authenticator app (for example Google Authenticator).
+4. Enter two consecutive codes from the app in the two code boxes.
+5. Click Add MFA. Sign out of the private window and sign in as labuser1 again to confirm it asks for a code.
+
+## Observation table
+
+- IAM group: S3ReadOnlyGroup, policy AmazonS3ReadOnlyAccess, read-only S3 access for members.
+- IAM user: labuser1, policy SingleBucketReadPolicy, least-privilege access to one bucket.
+- IAM role: EC2-S3ReadOnly-Role, policy AmazonS3ReadOnlyAccess, lets EC2 access S3 without stored keys.
+
+## Cleanup
+
+Do this after taking all screenshots.
+
+1. EC2 > select the instance > Actions > Security > Modify IAM role. Restore the original role (cloud-lab-ec2-role for Practical 8), or select No IAM role only if no role was originally attached. If you added AmazonS3ReadOnlyAccess to the original role for this lab, detach that additional policy if still attached.
+2. IAM > Roles > EC2-S3ReadOnly-Role (if created): detach AmazonS3ReadOnlyAccess, then delete the role.
+3. IAM > Users > labuser1: remove the MFA device (Security credentials), detach SingleBucketReadPolicy, remove the user from the group if still a member, remove any temporary password-change permissions, and delete any access keys.
+4. Delete the user labuser1.
+5. IAM > User groups > S3ReadOnlyGroup: detach AmazonS3ReadOnlyAccess, then delete the group.
+6. Delete the policy SingleBucketReadPolicy last.
+7. Never share or commit access keys.

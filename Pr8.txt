@@ -1,0 +1,279 @@
+# Cloud Strategy Practicals 3 and 8 - Steps
+Region for everything: Mumbai (ap-south-1). Stay in the same region throughout.
+## Part 1: EC2 instance (Practical 3)
+### Step 1: Create the IAM role
+1. Go to IAM > Roles > Create role.
+2. Trusted entity type: AWS service. Use case: EC2.
+3. Permission policy: CloudWatchAgentServerPolicy.
+4. Role name: cloud-lab-ec2-role.
+5. Click Create role.
+### Step 2: Launch the instance
+Go to EC2 > Instances > Launch instances and set:
+- Name: cloud-lab-ec2
+- AMI: Amazon Linux 2023
+- Architecture: 64-bit x86
+- Instance type: t3.micro
+- Key pair: click Create new key pair, name cloud-lab-key, type RSA, format .pem. Download and keep the file safe.
+- VPC: default VPC
+- Subnet: a public subnet
+- Auto-assign public IP: Enable
+- Storage: 8 GiB gp3
+- Security group: create new, name cloud-lab-sg
+- Inbound rule 1: SSH, TCP, port 22, source My IP
+- Inbound rule 2: HTTP, TCP, port 80, source Anywhere IPv4 (0.0.0.0/0)
+- Outbound rules: keep default
+- Advanced details > IAM instance profile: cloud-lab-ec2-role
+
+Click Launch instance. Wait until the state is Running and the status checks pass.
+### Step 3: Connect and install Apache
+
+1. Select the instance and click Connect. Use EC2 Instance Connect (browser), or SSH from your computer:
+   - chmod 400 cloud-lab-key.pem
+   - ssh -i cloud-lab-key.pem ec2-user@CURRENT-PUBLIC-IP
+2. Run basic commands:
+   - uname -a
+   - df -h
+3. Install and start Apache:
+   - sudo yum install -y httpd
+   - sudo systemctl start httpd
+   - sudo systemctl enable httpd
+4. Open http://CURRENT-PUBLIC-IP in a browser (http, not https). The Apache page should appear.
+
+Only if the Apache page does not show (HTTP 403), create a page:
+
+- echo '<h1>Cloud Strategy</h1>' | sudo tee /var/www/html/index.html
+- sudo chmod 644 /var/www/html/index.html
+
+Verify:
+
+- sudo systemctl status httpd --no-pager (expect active, running)
+- sudo ss -tulnp | grep ':80' (expect port 80 listening)
+- curl -I http://localhost (expect HTTP 200 OK)
+
+## Part 2: Monitoring and logging 
+### 8.1 Enable CloudTrail
+Step 1: Create the trail
+
+1. Go to CloudTrail > Trails > Create trail.
+2. Trail name: MyAccountAuditTrail.
+3. Storage location: Create new S3 bucket.
+4. Bucket name: cloud-lab-paras-audit-2026 (if taken, add a unique suffix).
+5. SSE-KMS encryption: disabled.
+6. Log file validation: enabled.
+7. CloudWatch Logs: disabled.
+8. Click Next.
+
+Step 2: Choose log events
+1. Management events: enabled, with Read and Write.
+2. Data events: disabled. Insights events: disabled.
+3. Click Next, then Create trail. Check that logging is enabled.
+
+Step 3: Generate API events
+1. EC2 > Instances > select the instance > Instance state > Stop instance.
+2. When it is stopped, choose Start instance. Wait for status checks to pass.
+3. The public IP may change. Use the new IP for later connections.
+
+Step 4: Verify events
+1. Go to CloudTrail > Event history. Lookup attribute: Event name.
+2. Search StopInstances, then StartInstances (delivery can take several minutes).
+3. Open each event and note the event time, user name, event name, source IP and instance ID.
+4. Open the audit S3 bucket and check that log files are present.
+
+### 8.2 Enable CloudWatch Logs on EC2
+
+Step 1: Check the IAM role
+1. EC2 > Instances > select the instance > Actions > Security > Modify IAM role.
+2. Select cloud-lab-ec2-role if it is not already attached, then update.
+3. Confirm CloudWatchAgentServerPolicy is attached to the role.
+
+Step 2: Install the agent and rsyslog
+Connect to the instance using its current public IP, then run:
+- sudo yum install -y amazon-cloudwatch-agent
+- sudo yum install -y rsyslog
+- sudo systemctl enable --now rsyslog
+
+Generate logs and check the files:
+- logger "CloudWatch practical test"
+- sudo logger -p authpriv.notice -t lab "Authentication log test"
+- sudo ls -l /var/log/messages /var/log/secure
+
+If a file is missing, check rsyslog:
+
+- sudo systemctl status rsyslog --no-pager
+- sudo grep -E '(/var/log/messages|/var/log/secure)' /etc/rsyslog.conf
+
+Continue only when both files exist and receive entries.
+
+Step 3: Run the configuration wizard
+
+Run: sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-config-wizard
+
+Answer by the question text, not by option number:
+
+- Operating system: Linux
+- EC2 or on-premises: EC2
+- User to run agent: root
+- StatsD daemon: No
+- CollectD metrics: No
+- Monitor host metrics: Yes
+- Monitor CPU metrics per core: Yes
+- Add EC2 dimensions: No
+- Aggregate EC2 dimensions (InstanceId): No
+- Metrics collection interval: 60 seconds
+- Default metrics configuration: None
+- Monitor CPU status: Yes
+- Monitor memory status: Yes
+- Monitor disk status: Yes
+- Monitor network status: Yes
+- Monitor swap status: No
+- Import existing CloudWatch Logs config: No (if asked)
+- Monitor log files: Yes
+- Log file path: /var/log/messages
+- Log group name: /var/log/messages
+- Log group class: STANDARD
+- Log stream name: default ({instance_id})
+- Log retention: 1 day
+- Additional log files: Yes
+- Log file path: /var/log/secure
+- Log group name: secure
+- Log group class: STANDARD
+- Log stream name: default ({instance_id})
+- Log retention: 1 day
+- Additional log files: No
+- Monitor journald logs: No
+- Collect X-Ray traces: No (if asked)
+- Store config in SSM: No
+
+Prompts can vary with the agent version. Check the generated file:
+
+- sudo cat /opt/aws/amazon-cloudwatch-agent/bin/config.json
+
+Step 4: Start the agent
+
+- sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -c file:/opt/aws/amazon-cloudwatch-agent/bin/config.json -s
+
+Step 5: Check agent status
+
+- sudo systemctl status amazon-cloudwatch-agent --no-pager (expect active, running)
+- If it fails: sudo tail -n 50 /opt/aws/amazon-cloudwatch-agent/logs/amazon-cloudwatch-agent.log
+
+Step 6: Verify in CloudWatch
+
+1. Go to CloudWatch > Logs > Log groups (Mumbai region).
+2. Open /var/log/messages and secure, and open the instance log stream in each.
+3. If needed, generate more test logs:
+   - logger "Practical 8 CloudWatch test successful"
+   - sudo logger -p authpriv.notice -t lab "CloudWatch authentication test"
+
+### 8.3 Metric filter and alarm
+
+Step 1: Create the metric filter
+
+1. CloudWatch > Log groups > secure > Metric filters > Create metric filter.
+2. Filter pattern (with the double quotes): "Failed password"
+3. Test the pattern with a sample message, then click Next.
+4. Filter name: FailedSSH
+5. Metric namespace: LabMetrics
+6. Metric name: FailedSSHCount
+7. Metric value: 1
+8. Default value: 0
+9. Unit: Count (if offered). Dimensions: none.
+10. Click Create metric filter.
+
+Step 2: Generate test logs and verify the metric
+
+1. Run on the instance (simulated events, not real failed logins):
+   - for i in {1..5}; do sudo logger -p authpriv.warning -t sshd "Failed password for testuser - simulated lab event"; done
+2. Check the local log: sudo tail -n 10 /var/log/secure
+3. Check the entries in the secure log group in CloudWatch.
+4. Go to CloudWatch > Metrics > All metrics > LabMetrics and verify FailedSSHCount appears. Metric filters only count new events after the filter exists, and the metric can take a few minutes to appear.
+
+Step 3: Create the alarm
+
+1. CloudWatch > Alarms > Create alarm > Select metric > LabMetrics > FailedSSHCount.
+2. Statistic: Sum. Period: 5 minutes.
+3. Threshold type: Static. Condition: Greater than or equal to. Threshold: 3.
+4. Datapoints to alarm: 1 out of 1.
+5. Missing data: Treat missing data as not breaching. Click Next.
+
+Step 4: Set the notification
+
+1. For the In alarm state, choose the existing SNS topic from Practical 5, or create a new topic named cloud-lab-alerts with your email address.
+2. Alarm name: FailedSSHAlarm. Create the alarm.
+3. Confirm the SNS subscription from the email AWS sends.
+
+Step 5: Test
+
+1. After the initial test events age out of the evaluation period, verify the alarm is in OK state and the SNS subscription is confirmed.
+2. Run on the instance (these are simulated events, not real failed logins):
+   - for i in {1..5}; do sudo logger -p authpriv.warning -t sshd "Failed password for testuser - simulated lab event"; done
+3. Check the local log: sudo tail -n 10 /var/log/secure
+4. Check the entries in secure in CloudWatch. Metric filters only count new events after the filter exists, and the metric can take a few minutes to appear.
+5. Verify the alarm changes to ALARM and the email arrives.
+6. Take screenshots of the metric filter, the alarm state and the notification email.
+
+### 8.4 Enable VPC Flow Logs
+
+Step 1: Create the log group
+
+- CloudWatch > Log groups > Create log group. Name: /lab/vpc-flow. Retention: 1 day. Log class: Standard.
+
+Step 2: Create the IAM role (if you do not already have one)
+
+1. IAM > Roles > Create role > Custom trust policy. Paste:
+
+{"Version": "2012-10-17", "Statement": [{"Effect": "Allow", "Principal": {"Service": "vpc-flow-logs.amazonaws.com"}, "Action": "sts:AssumeRole"}]}
+
+2. Role name: cloud-lab-vpc-flow-role. Create the role.
+3. Open the role > Add permissions > Create inline policy > JSON. Paste:
+
+{"Version": "2012-10-17", "Statement": [{"Effect": "Allow", "Action": ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents", "logs:DescribeLogGroups", "logs:DescribeLogStreams"], "Resource": "*"}]}
+
+4. Policy name: VPCFlowLogsPolicy. Save.
+
+This is a simplified lab policy. Production use should restrict permissions. Your console user must be allowed to pass this role.
+
+Step 3: Create the flow log
+
+1. VPC > Your VPCs > select the default VPC (the one containing the instance) > Flow logs > Create flow log.
+2. Name: cloud-lab-vpc-flow.
+3. Filter: All.
+4. Maximum aggregation interval: 1 minute.
+5. Destination: Send to CloudWatch Logs.
+6. Destination log group: /lab/vpc-flow.
+7. IAM role: cloud-lab-vpc-flow-role.
+8. Log record format: AWS default format.
+9. Click Create flow log. Check the flow log status and delivery status.
+
+Step 4: Generate traffic
+
+On the instance run:
+
+- ping -c 5 8.8.8.8
+- curl -I https://aws.amazon.com
+
+Also open the Apache page using the current public IPv4 address.
+
+Step 5: Verify
+
+Go to CloudWatch > Log groups > /lab/vpc-flow > Log streams and open a stream (delivery can take several minutes). Fields to note:
+
+- Source IP: sender. Destination IP: receiver.
+- Source port: sender port. Destination port: receiver port.
+- Protocol: 6 = TCP, 17 = UDP, 1 = ICMP.
+- ACCEPT: allowed traffic. REJECT: rejected traffic.
+- Log status: OK, NODATA or SKIPDATA.
+
+## Part 3: Cleanup (to avoid charges)
+
+Do this after taking all screenshots.
+
+1. On the instance: sudo systemctl stop amazon-cloudwatch-agent.
+2. VPC > Flow logs: delete cloud-lab-vpc-flow.
+3. CloudWatch > Log groups: delete /lab/vpc-flow, /var/log/messages and secure (stored logs are billed).
+4. CloudWatch > Alarms: delete FailedSSHAlarm. Delete the FailedSSH metric filter if the log group still exists.
+5. SNS: delete the topic cloud-lab-alerts if you no longer need it.
+6. CloudTrail: delete MyAccountAuditTrail, then empty and delete its S3 bucket.
+7. Terminate the instance.
+8. After the instance is terminated, delete the security group cloud-lab-sg and the key pair cloud-lab-key.
+9. IAM: delete cloud-lab-vpc-flow-role (with its inline policy) and cloud-lab-ec2-role.
