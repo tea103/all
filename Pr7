@@ -1,0 +1,132 @@
+PRACTICAL NO. 7
+
+CLOUD COST ESTIMATION, BUDGETING AND FINOPS ANALYSIS
+
+AIM
+
+To estimate, monitor and optimize cloud costs using the AWS Pricing Calculator, Cost Explorer and AWS Budgets, applying basic FinOps principles.
+
+PART A: ESTIMATE COST USING AWS PRICING CALCULATOR
+
+Step 1: Open AWS Pricing Calculator
+
+1. Open https://calculator.aws/
+2. Click Create estimate.
+3. Click Add service.
+4. Search for Amazon EC2 and select it.
+
+Step 2: Configure EC2
+
+Enter the following values:
+
+- Region: Same region as your EC2 instance.
+- Instance type: t3.micro.
+- Quantity: 1.
+- Usage: 730 hours per month.
+- Pricing model: On-Demand.
+
+Click Add to estimate.
+
+Step 3: Add S3
+
+1. Click Add service.
+2. Search for Amazon S3.
+3. Select Amazon S3.
+4. Enter estimated storage: 10 GB.
+5. Enter estimated monthly requests.
+6. Add S3 to your estimate.
+
+Step 4: Review the estimate
+
+1. Check the monthly estimated cost.
+2. Review the EC2 and S3 cost breakdown.
+3. Save the estimate or export it as a PDF.
+
+PART B: ANALYSE COST USING AWS COST EXPLORER
+
+Step 5: Open Cost Explorer
+
+1. Open https://console.aws.amazon.com/
+2. Search for Billing and Cost Management.
+3. Open Cost Explorer.
+4. Enable Cost Explorer if prompted.
+
+Step 6: View service costs
+
+1. Open the Costs by service report.
+2. Select Last 7 days or Last 30 days.
+3. Set Group by to Service.
+4. Observe the cost chart.
+5. Change Group by to Region.
+6. Identify the services or regions with the highest costs.
+
+Note: A new AWS account may take up to 24 hours to show Cost Explorer data.
+
+PART C: CREATE AN AWS BUDGET
+
+Step 7: Open Budgets
+
+1. Go to Billing and Cost Management.
+2. Select Budgets.
+3. Click Create budget.
+
+Step 8: Configure the budget
+
+- Budget type: Cost budget.
+- Period: Monthly.
+- Budget amount: 5 USD.
+
+Click Next.
+
+Step 9: Configure the alert
+
+1. Add a budget alert.
+2. Alert type: Actual cost.
+3. Threshold: 80%.
+4. Enter your email address.
+5. Continue and review the settings.
+6. Click Create budget.
+
+Step 10: Verify the budget
+
+1. Return to the Budgets dashboard.
+2. Check that your budget is listed.
+3. Verify the monthly amount and alert settings.
+
+PART D: FINOPS COST OPTIMIZATION RECOMMENDATIONS
+
+1. Right-size: Match EC2 instance types to actual usage.
+2. Reserved Instances and Savings Plans: Use them for predictable workloads.
+3. Spot Instances: Use them for flexible workloads.
+4. S3 Optimization: Move infrequently accessed data to lower-cost storage classes.
+5. Resource Tagging: Tag resources using Project, Environment and Owner.
+6. Delete Idle Resources: Remove unused EBS volumes, Elastic IPs and old snapshots.
+
+SAMPLE COST ESTIMATION
+
+Resource| Configuration| Estimated Monthly Cost
+EC2 Instance| t3.micro, 730 hours, On-Demand| $7.50
+EBS Volume| 8 GB gp3| $0.65
+S3 Storage| 10 GB Standard| $0.23
+Data Transfer Out| 5 GB per month| $0.45
+Total| | $8.83
+
+Note: These figures are illustrative. Actual prices vary by region and may change.
+
+OBSERVATION
+
+- AWS Pricing Calculator: EC2 and S3 monthly estimate created.
+- AWS Cost Explorer: Costs reviewed by service and region.
+- AWS Budget: Monthly budget of USD 5 created.
+- Budget Alert: Actual cost alert configured at 80%.
+- FinOps: Cost optimization recommendations identified.
+
+CONCLUSION
+
+Thus, cloud costs were estimated using the AWS Pricing Calculator, actual spending was analysed using Cost Explorer, and a budget alert was configured using AWS Budgets. FinOps cost optimization recommendations were also studied.
+
+IMPORTANT NOTES
+
+1. An AWS budget sends alerts; it does not automatically stop resources or prevent charges.
+2. Cost Explorer may take time to display recent usage.
+3. Do not delete your EC2 instance if it is required for upcoming practicals.
